@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import botao_excluir, campo_busca %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Usuários <small class="text-body-secondary fs-6">({{ usuarios|length }})</small></h1>
+  <div class="d-flex gap-2">{{ campo_busca("Buscar por nome", busca) }}
+    <a class="btn btn-primary text-nowrap" href="{{ url_for('usuarios.formulario') }}"><i class="bi bi-plus-lg"></i> Novo</a></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>#</th><th>Nome</th><th>Nascimento</th><th>Sexo</th><th>Cidade/UF</th><th>Alergias</th><th class="text-end">Ações</th></tr></thead>
+      <tbody>
+        {% for u in usuarios %}
+        <tr data-href="{{ url_for('usuarios.detalhe', id_=u.id) }}">
+          <td class="text-body-secondary">{{ u.id }}</td>
+          <td class="fw-semibold">{{ u.nome }}</td>
+          <td>{{ u.data_nascimento|data_br }} <small class="text-body-secondary">({{ u.idade }} anos)</small></td>
+          <td>{{ u.sexo_texto }}</td>
+          <td>{{ u.cidade or '—' }}{% if u.uf %}/{{ u.uf }}{% endif %}</td>
+          <td>{% for a in u.alergias %}<span class="badge text-bg-warning me-1">{{ a.nome }}</span>{% else %}<span class="text-body-secondary">—</span>{% endfor %}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-success btn-sm" href="{{ url_for('agendas.nova', usuario_id=u.id) }}" title="Agendar vacina"><i class="bi bi-calendar-plus"></i></a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('usuarios.formulario', id_=u.id) }}" title="Editar"><i class="bi bi-pencil"></i></a>
+            {{ botao_excluir(url_for('usuarios.excluir', id_=u.id), 'Excluir o usuário "' ~ u.nome ~ '"?', texto='') }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-body-secondary py-4">Nenhum usuário encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

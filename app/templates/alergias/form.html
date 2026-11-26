@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if alergia else 'Nova' }} alergia{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('alergias.listar') }}"><i class="bi bi-arrow-left"></i> Alergias</a></nav>
+<h1 class="h3 mb-3">{{ 'Editar alergia' if alergia else 'Nova alergia' }}</h1>
+<div class="card" style="max-width: 520px">
+  <form class="card-body" method="post">
+    <label class="form-label" for="nome">Nome *</label>
+    <input class="form-control mb-3" id="nome" name="nome" value="{{ nome }}" maxlength="40" required autofocus>
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+    <a class="btn btn-link" href="{{ url_for('alergias.listar') }}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

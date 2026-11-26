@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, botao_excluir, botoes_baixa, modal_baixa %}
+{% block titulo %}Agendas{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Agendas <small class="text-body-secondary fs-6">({{ agendas|length }})</small></h1>
+  <a class="btn btn-primary" href="{{ url_for('agendas.nova') }}"><i class="bi bi-plus-lg"></i> Novo agendamento</a>
+</div>
+
+<!-- Item 3: atalhos para Canceladas e Realizadas -->
+<div class="btn-group flex-wrap mb-3" role="group">
+  <a class="btn btn-sm {{ 'btn-dark' if not f.situacao and not f.atrasadas else 'btn-outline-dark' }}" href="{{ url_for('agendas.listar') }}">Todas</a>
+  {% for s in Situacao %}
+  <a class="btn btn-sm {{ 'btn-' ~ s.cor if f.situacao == s.name else 'btn-outline-' ~ s.cor }}" href="{{ url_for('agendas.listar', situacao=s.name) }}"><i class="bi bi-{{ s.icone }}"></i> {{ s.rotulo }}s</a>
+  {% endfor %}
+  <a class="btn btn-sm {{ 'btn-danger' if f.atrasadas else 'btn-outline-danger' }}" href="{{ url_for('agendas.listar', atrasadas=1) }}"><i class="bi bi-exclamation-circle"></i> Atrasadas</a>
+</div>
+
+<form class="card card-body mb-3" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Situação</label>
+      <select class="form-select form-select-sm" name="situacao">
+        <option value="">Todas</option>
+        {% for s in Situacao %}<option value="{{ s.name }}" {{ 'selected' if f.situacao == s.name }}>{{ s.rotulo }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">De</label><input class="form-control form-control-sm" type="date" name="data_ini" value="{{ f.data_ini }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">Até</label><input class="form-control form-control-sm" type="date" name="data_fim" value="{{ f.data_fim }}"></div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Usuário</label>
+      <select class="form-select form-select-sm" name="usuario_id"><option value="">Todos</option>
+        {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if f.usuario_id == u.id }}>{{ u.nome }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Vacina</label>
+      <select class="form-select form-select-sm" name="vacina_id"><option value="">Todas</option>
+        {% for v in vacinas %}<option value="{{ v.id }}" {{ 'selected' if f.vacina_id == v.id }}>{{ v.titulo }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-fill"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('agendas.listar') }}" title="Limpar"><i class="bi bi-x-lg"></i></a>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Data</th><th>Hora</th><th>Usuário</th><th>Vacina</th><th>Dose</th><th>Situação</th><th>Data situação</th><th class="text-end">Ações</th></tr></thead>
+      <tbody>
+        {% for a in agendas %}
+        <tr class="linha-{{ a.situacao.name }}" data-href="{{ url_for('agendas.detalhe', id_=a.id) }}">
+          <td class="text-nowrap">{{ a.data|data_br }}{% if a.atrasada %} <i class="bi bi-exclamation-circle text-danger" title="Atrasada"></i>{% endif %}</td>
+          <td>{{ a.hora|hora }}</td>
+          <td><a href="{{ url_for('usuarios.detalhe', id_=a.usuario.id) }}">{{ a.usuario.nome }}</a></td>
+          <td>{{ a.vacina.titulo }}{% if a.contraindicacao_confirmada %} <i class="bi bi-exclamation-triangle-fill text-warning" title="Agendada ciente de contraindicação"></i>{% endif %}</td>
+          <td class="text-nowrap">{{ a.dose_texto }}</td>
+          <td>{{ badge(a.situacao) }}</td>
+          <td>{{ a.data_situacao|data_br }}</td>
+          <td class="text-end text-nowrap">
+            {{ botoes_baixa(a, compacto=True) }}
+            {{ botao_excluir(url_for('agendas.excluir', id_=a.id), 'Excluir esta agenda?', texto='', voltar=request.full_path) }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-body-secondary py-4">Nenhuma agenda encontrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ modal_baixa() }}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import botao_excluir %}
+{% block titulo %}{{ alergia.nome }}{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('alergias.listar') }}"><i class="bi bi-arrow-left"></i> Alergias</a></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">{{ alergia.nome }} <small class="text-body-secondary fs-6">#{{ alergia.id }}</small></h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('alergias.formulario', id_=alergia.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    {{ botao_excluir(url_for('alergias.excluir', id_=alergia.id), 'Excluir a alergia "' ~ alergia.nome ~ '"?', classe='btn-outline-danger') }}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-header bg-white fw-semibold">Usuários com esta alergia</div>
+      <ul class="list-group list-group-flush">
+        {% for u in alergia.usuarios %}<a class="list-group-item list-group-item-action" href="{{ url_for('usuarios.detalhe', id_=u.id) }}">{{ u.nome }}</a>
+        {% else %}<li class="list-group-item text-body-secondary">Nenhum usuário.</li>{% endfor %}
+      </ul></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-header bg-white fw-semibold">Vacinas contraindicadas</div>
+      <ul class="list-group list-group-flush">
+        {% for v in alergia.vacinas_contraindicadas %}<a class="list-group-item list-group-item-action" href="{{ url_for('vacinas.detalhe', id_=v.id) }}">{{ v.titulo }}</a>
+        {% else %}<li class="list-group-item text-body-secondary">Nenhuma vacina.</li>{% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endblock %}

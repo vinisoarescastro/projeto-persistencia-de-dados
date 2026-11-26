@@ -1,0 +1,60 @@
+{% macro badge(situacao) -%}
+  <span class="badge text-bg-{{ situacao.cor }}"><i class="bi bi-{{ situacao.icone }}"></i> {{ situacao.rotulo }}</span>
+{%- endmacro %}
+
+{% macro botao_excluir(url, mensagem, texto='Excluir', classe='btn-outline-danger btn-sm', voltar=None) -%}
+  <form method="post" action="{{ url }}" class="d-inline" data-confirmar="{{ mensagem }}">
+    {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
+    <button type="submit" class="btn {{ classe }}" title="Excluir"><i class="bi bi-trash"></i>{% if texto %} {{ texto }}{% endif %}</button>
+  </form>
+{%- endmacro %}
+
+{% macro botoes_baixa(agenda, voltar=None, compacto=False, seguintes=0) -%}
+  {% if agenda.situacao.name == 'AGENDADO' %}
+    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalBaixa"
+            data-id="{{ agenda.id }}" data-situacao="REALIZADO" data-descricao="{{ agenda.usuario.nome }} — {{ agenda.vacina.titulo }} ({{ agenda.dose_texto }})"
+            data-voltar="{{ voltar or '' }}" data-seguintes="0" title="Marcar como realizada">
+      <i class="bi bi-check-lg"></i>{% if not compacto %} Realizada{% endif %}
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalBaixa"
+            data-id="{{ agenda.id }}" data-situacao="CANCELADO" data-descricao="{{ agenda.usuario.nome }} — {{ agenda.vacina.titulo }} ({{ agenda.dose_texto }})"
+            data-voltar="{{ voltar or '' }}" data-seguintes="{{ seguintes if seguintes else (agenda.vacina.doses - agenda.dose) }}" title="Cancelar">
+      <i class="bi bi-x-lg"></i>{% if not compacto %} Cancelar{% endif %}
+    </button>
+  {% endif %}
+{%- endmacro %}
+
+{% macro modal_baixa() -%}
+<!-- Modal único de "dar baixa" (Item 5), preenchido via JavaScript -->
+<div class="modal fade" id="modalBaixa" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" id="formBaixa">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalBaixaTitulo">Dar baixa</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2" id="modalBaixaDescricao"></p>
+        <p class="text-body-secondary small mb-2">A data da situação será a data de hoje ({{ hoje|data_br }}).</p>
+        <input type="hidden" name="situacao" id="modalBaixaSituacao">
+        <input type="hidden" name="voltar" id="modalBaixaVoltar">
+        <div class="form-check d-none" id="blocoSeguintes">
+          <input class="form-check-input" type="checkbox" name="cancelar_seguintes" value="1" id="cancelarSeguintes">
+          <label class="form-check-label" for="cancelarSeguintes">Cancelar também as doses seguintes desta vacinação que ainda estão agendadas</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link" data-bs-dismiss="modal">Voltar</button>
+        <button type="submit" class="btn" id="modalBaixaConfirmar">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro campo_busca(placeholder, valor) -%}
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control" type="search" name="q" value="{{ valor }}" placeholder="{{ placeholder }}">
+    <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+  </form>
+{%- endmacro %}

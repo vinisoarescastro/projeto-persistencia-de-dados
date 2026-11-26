@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import botao_excluir, campo_busca %}
+{% block titulo %}Alergias{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Alergias <small class="text-body-secondary fs-6">({{ alergias|length }})</small></h1>
+  <div class="d-flex gap-2">{{ campo_busca("Buscar alergia", busca) }}
+    <a class="btn btn-primary text-nowrap" href="{{ url_for('alergias.formulario') }}"><i class="bi bi-plus-lg"></i> Nova</a></div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>#</th><th>Nome</th><th class="text-center">Usuários alérgicos</th><th class="text-center">Contraindica vacinas</th><th class="text-end">Ações</th></tr></thead>
+      <tbody>
+        {% for a in alergias %}
+        <tr data-href="{{ url_for('alergias.detalhe', id_=a.id) }}">
+          <td class="text-body-secondary">{{ a.id }}</td>
+          <td class="fw-semibold">{{ a.nome }}</td>
+          <td class="text-center">{{ a.usuarios|length }}</td>
+          <td class="text-center">{{ a.vacinas_contraindicadas|length }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('alergias.formulario', id_=a.id) }}" title="Editar"><i class="bi bi-pencil"></i></a>
+            {{ botao_excluir(url_for('alergias.excluir', id_=a.id), 'Excluir a alergia "' ~ a.nome ~ '"?', texto='') }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-body-secondary py-4">Nenhuma alergia encontrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

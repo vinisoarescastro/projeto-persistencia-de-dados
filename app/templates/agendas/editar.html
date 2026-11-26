@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block titulo %}Editar agenda{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('agendas.detalhe', id_=agenda.id) }}"><i class="bi bi-arrow-left"></i> Agenda #{{ agenda.id }}</a></nav>
+<h1 class="h3 mb-3">Editar agenda #{{ agenda.id }} {{ badge(agenda.situacao) }}</h1>
+<form class="card" method="post" style="max-width: 620px">
+  <div class="card-body row g-3">
+    <p class="mb-0">{{ agenda.usuario.nome }} — {{ agenda.vacina.titulo }} ({{ agenda.dose_texto }})</p>
+    {% set bloqueado = agenda.situacao.name != 'AGENDADO' %}
+    <div class="col-sm-6">
+      <label class="form-label" for="data">Data</label>
+      <input class="form-control" type="date" id="data" name="data" value="{{ dados.data }}" {{ 'disabled' if bloqueado else 'required' }}>
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="hora">Hora</label>
+      <input class="form-control" type="time" id="hora" name="hora" value="{{ dados.hora }}" {{ 'disabled' if bloqueado else 'required' }}>
+    </div>
+    {% if bloqueado %}<div class="col-12 form-text mt-1">Data e hora não podem ser alteradas após a baixa.</div>{% endif %}
+    <div class="col-12">
+      <label class="form-label" for="observacoes">Observações</label>
+      <textarea class="form-control" id="observacoes" name="observacoes" maxlength="200" rows="3">{{ dados.observacoes }}</textarea>
+    </div>
+  </div>
+  <div class="card-footer bg-white">
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+    <a class="btn btn-link" href="{{ url_for('agendas.detalhe', id_=agenda.id) }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

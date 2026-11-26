@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if vacina else 'Nova' }} vacina{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('vacinas.listar') }}"><i class="bi bi-arrow-left"></i> Vacinas</a></nav>
+<h1 class="h3 mb-3">{{ 'Editar vacina' if vacina else 'Nova vacina' }}</h1>
+<form class="card" method="post" style="max-width: 760px">
+  <div class="card-body row g-3">
+    <div class="col-12">
+      <label class="form-label" for="titulo">Título *</label>
+      <input class="form-control" id="titulo" name="titulo" value="{{ dados.titulo }}" maxlength="60" required autofocus>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="descricao">Descrição</label>
+      <textarea class="form-control" id="descricao" name="descricao" maxlength="200" rows="2">{{ dados.descricao }}</textarea>
+    </div>
+    <div class="col-sm-4">
+      <label class="form-label" for="doses">Doses *</label>
+      <input class="form-control" type="number" id="doses" name="doses" min="1" step="1" value="{{ dados.doses or '' }}" required>
+      <div class="form-text">Quantidade necessária para imunização.</div>
+    </div>
+    <div class="col-sm-4 campo-multidose">
+      <label class="form-label" for="periodicidade">Periodicidade *</label>
+      <select class="form-select" id="periodicidade" name="periodicidade">
+        <option value="">Selecione…</option>
+        {% for cod, (sing, plural) in PERIODICIDADES.items() %}
+        <option value="{{ cod }}" {{ 'selected' if dados.periodicidade == cod }}>{{ cod }} - {{ plural|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-4 campo-multidose">
+      <label class="form-label" for="intervalo">Intervalo *</label>
+      <input class="form-control" type="number" id="intervalo" name="intervalo" min="1" step="1" value="{{ dados.intervalo or '' }}">
+    </div>
+    <div class="col-12">
+      <div class="alert alert-info py-2 mb-0" id="resumoEsquema"></div>
+    </div>
+    <div class="col-12">
+      <label class="form-label mb-1">Alergias que contraindicam esta vacina <span class="badge text-bg-warning">Item 7</span></label>
+      <input class="form-control form-control-sm mb-2" placeholder="Filtrar alergias…" data-filtrar="#listaContra">
+      <div class="border rounded p-2 lista-checks row row-cols-sm-2 mx-0" id="listaContra">
+        {% for a in alergias %}
+        <div class="form-check col">
+          <input class="form-check-input" type="checkbox" name="contraindicacoes" value="{{ a.id }}" id="c{{ a.id }}" {{ 'checked' if a.id in dados.contraindicacoes }}>
+          <label class="form-check-label" for="c{{ a.id }}">{{ a.nome }}</label>
+        </div>
+        {% else %}
+        <span class="text-body-secondary">Nenhuma alergia cadastrada.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white">
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+    <a class="btn btn-link" href="{{ url_for('vacinas.detalhe', id_=vacina.id) if vacina else url_for('vacinas.listar') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Mostra periodicidade/intervalo só quando há mais de uma dose e resume o esquema
+  const nomes = {1: ["dia", "dias"], 2: ["semana", "semanas"], 3: ["mês", "meses"], 4: ["ano", "anos"]};
+  const doses = document.getElementById("doses"), per = document.getElementById("periodicidade"), intv = document.getElementById("intervalo");
+  function atualizar() {
+    const n = parseInt(doses.value) || 0, multi = n > 1;
+    document.querySelectorAll(".campo-multidose").forEach((el) => el.classList.toggle("d-none", !multi));
+    per.required = intv.required = multi;
+    const resumo = document.getElementById("resumoEsquema");
+    if (n < 1) { resumo.textContent = "Informe a quantidade de doses."; return; }
+    if (!multi) { resumo.textContent = "Dose única: será criada 1 agenda por agendamento."; return; }
+    const p = nomes[per.value], i = parseInt(intv.value);
+    resumo.textContent = p && i
+      ? `${n} doses, uma a cada ${i} ${i === 1 ? p[0] : p[1]}: cada agendamento criará ${n} agendas automaticamente.`
+      : `${n} doses: escolha a periodicidade e o intervalo.`;
+  }
+  [doses, per, intv].forEach((el) => el.addEventListener("input", atualizar));
+  atualizar();
+</script>
+{% endblock %}

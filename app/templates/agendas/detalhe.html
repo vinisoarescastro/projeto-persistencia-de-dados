@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, botao_excluir, botoes_baixa, modal_baixa %}
+{% block titulo %}Agenda #{{ agenda.id }}{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('agendas.listar') }}"><i class="bi bi-arrow-left"></i> Agendas</a></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Agenda #{{ agenda.id }} {{ badge(agenda.situacao) }}</h1>
+  <div class="d-flex flex-wrap gap-2">
+    {{ botoes_baixa(agenda, voltar=url_for('agendas.detalhe', id_=agenda.id), seguintes=seguintes) }}
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('agendas.editar', id_=agenda.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    {{ botao_excluir(url_for('agendas.excluir', id_=agenda.id), 'Excluir esta agenda (somente esta dose)?') }}
+  </div>
+</div>
+
+{% if conflitos %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i>
+  <strong>Contraindicação:</strong> o usuário possui alergia a {{ conflitos|map(attribute='nome')|join(', ') }}, que contraindica esta vacina.
+  {% if agenda.contraindicacao_confirmada %}O agendamento foi feito com ciência dessa contraindicação.{% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Usuário</dt><dd class="col-sm-8"><a href="{{ url_for('usuarios.detalhe', id_=agenda.usuario.id) }}">{{ agenda.usuario.nome }}</a></dd>
+        <dt class="col-sm-4">Vacina</dt><dd class="col-sm-8"><a href="{{ url_for('vacinas.detalhe', id_=agenda.vacina.id) }}">{{ agenda.vacina.titulo }}</a></dd>
+        <dt class="col-sm-4">Dose</dt><dd class="col-sm-8">{{ agenda.dose_texto }}</dd>
+        <dt class="col-sm-4">Data</dt><dd class="col-sm-8">{{ agenda.data|data_br }}{% if agenda.atrasada %} <span class="badge text-bg-danger">Atrasada</span>{% endif %}</dd>
+        <dt class="col-sm-4">Hora</dt><dd class="col-sm-8">{{ agenda.hora|hora }}</dd>
+        <dt class="col-sm-4">Situação</dt><dd class="col-sm-8">{{ badge(agenda.situacao) }}</dd>
+        <dt class="col-sm-4">Data da situação</dt><dd class="col-sm-8">{{ agenda.data_situacao|data_br }}</dd>
+        <dt class="col-sm-4">Observações</dt><dd class="col-sm-8 mb-0">{{ agenda.observacoes or '—' }}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header bg-white fw-semibold">Doses deste agendamento</div>
+      <ul class="list-group list-group-flush">
+        {% for a in mesmo_grupo %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between {{ 'active' if a.id == agenda.id }}" href="{{ url_for('agendas.detalhe', id_=a.id) }}">
+          <span>{{ a.dose }}ª dose · {{ a.data|data_br }}</span>{{ badge(a.situacao) }}</a>
+        {% endfor %}
+      </ul></div>
+  </div>
+</div>
+{{ modal_baixa() }}
+{% endblock %}

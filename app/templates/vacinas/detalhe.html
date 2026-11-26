@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import botao_excluir %}
+{% block titulo %}{{ vacina.titulo }}{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('vacinas.listar') }}"><i class="bi bi-arrow-left"></i> Vacinas</a></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">{{ vacina.titulo }} <small class="text-body-secondary fs-6">#{{ vacina.id }}</small></h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('vacinas.formulario', id_=vacina.id) }}"><i class="bi bi-pencil"></i> Editar</a>
+    {{ botao_excluir(url_for('vacinas.excluir', id_=vacina.id), 'Excluir a vacina "' ~ vacina.titulo ~ '"?', classe='btn-outline-danger') }}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Descrição</dt><dd class="col-sm-8">{{ vacina.descricao or '—' }}</dd>
+        <dt class="col-sm-4">Doses</dt><dd class="col-sm-8">{{ vacina.doses }}</dd>
+        <dt class="col-sm-4">Periodicidade</dt><dd class="col-sm-8">{{ vacina.periodicidade_texto }}</dd>
+        <dt class="col-sm-4">Intervalo</dt><dd class="col-sm-8">{{ vacina.intervalo or '—' }}</dd>
+        <dt class="col-sm-4">Esquema</dt><dd class="col-sm-8">{{ vacina.esquema_texto }}</dd>
+        <dt class="col-sm-4">Contraindicações</dt>
+        <dd class="col-sm-8 mb-0">{% for a in vacina.contraindicacoes %}<span class="badge text-bg-warning me-1">{{ a.nome }}</span>{% else %}Nenhuma{% endfor %}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header bg-white fw-semibold">Agendas desta vacina</div>
+      <ul class="list-group list-group-flush">
+        {% for s in Situacao %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{{ url_for('agendas.listar', vacina_id=vacina.id, situacao=s.name) }}">
+          <span>{{ s.rotulo }}</span><span class="badge text-bg-{{ s.cor }}">{{ por_situacao.get(s, 0) }}</span></a>
+        {% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>SQLAlchemy: framework de persistência</title><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<h1>SQLAlchemy: framework de persistência em Python</h1>
+<p class="sub">Sistema de Agendamento de Vacinas, disciplina de Persistência de Dados</p>
+<p class="sub">Aluno: Vinicius Soares Castro (matrícula 202206163)</p>
+
+<h2>1. Introdução</h2>
+<p>Em programas orientados a objetos, os dados ficam em objetos na memória. Já os bancos relacionais guardam os dados em tabelas. Um framework de mapeamento objeto-relacional (ORM) faz a tradução entre esses dois mundos: o programador trabalha com classes e objetos, e o framework gera os comandos SQL.</p>
+<p>Em Java, o ORM mais conhecido é o Hibernate, que segue a especificação JPA. Em Python, o mais usado é o SQLAlchemy, criado em 2005 por Mike Bayer. Ele é gratuito e de código aberto. Neste projeto foi usada a versão 2.0, junto com a extensão Flask-SQLAlchemy, que integra o SQLAlchemy ao Flask.</p>
+
+<h2>2. Organização do SQLAlchemy</h2>
+<p>O SQLAlchemy tem duas partes:</p>
+<ul>
+  <li><b>Core:</b> cuida da conexão com o banco, dos tipos de dados, da descrição das tabelas e da montagem dos comandos SQL. Por meio dos "dialetos", gera o SQL certo para cada banco (PostgreSQL, MySQL, SQLite e outros).</li>
+  <li><b>ORM:</b> fica por cima do Core. Liga as classes Python às tabelas, controla os objetos carregados e transforma as alterações nos objetos em INSERT, UPDATE e DELETE.</li>
+</ul>
+<p>A conexão é definida por uma URL. Neste projeto ela indica o banco PostgreSQL e o driver psycopg:</p>
+<pre>postgresql+psycopg://vacinacao:vacinacao@db:5432/vacinacao</pre>
+<p>Para trocar de banco, por exemplo para MySQL, basta trocar a URL. As classes e as consultas continuam iguais.</p>
+
+<h2>3. Mapeamento das tabelas</h2>
+<p>Cada tabela é representada por uma classe, e cada coluna por um atributo. O tipo do atributo indica se o campo é obrigatório: <code>Mapped[str]</code> não aceita nulo e <code>Mapped[str | None]</code> aceita. Exemplo do projeto:</p>
+<pre>class Vacina(db.Model):
+    __tablename__ = "vacinas"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(60), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(String(200))
+    doses: Mapped[int] = mapped_column(Integer, nullable=False)
+    periodicidade: Mapped[int | None] = mapped_column(Integer)
+    intervalo: Mapped[int | None] = mapped_column(Integer)</pre>
+<p>Isso equivale, no JPA, a uma classe com <code>@Entity</code>, <code>@Table</code>, <code>@Column</code> e <code>@Id</code>.</p>
+<p>A situação da agenda foi feita com um ENUM, como pede o enunciado. O SQLAlchemy grava o nome do valor (AGENDADO, REALIZADO ou CANCELADO) numa coluna de texto, como o <code>@Enumerated(EnumType.STRING)</code> do JPA:</p>
+<pre>class Situacao(enum.Enum):
+    AGENDADO = "Agendado"
+    REALIZADO = "Realizado"
+    CANCELADO = "Cancelado"</pre>
+
+<h2>4. Relacionamentos</h2>
+<p>Os relacionamentos são declarados com <code>relationship()</code>. No relacionamento 1:N entre usuário e agendas, a chave estrangeira fica na agenda, e o parâmetro <code>back_populates</code> mantém os dois lados ligados:</p>
+<pre>class Agenda(db.Model):
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    usuario: Mapped[Usuario] = relationship(back_populates="agendas")
+
+class Usuario(db.Model):
+    agendas: Mapped[list["Agenda"]] = relationship(back_populates="usuario")</pre>
+<p>No relacionamento N:N entre usuários e alergias, existe uma tabela de ligação (usuario_alergia), informada no parâmetro <code>secondary</code>. Quando a lista de alergias do usuário muda, o SQLAlchemy insere ou apaga as linhas dessa tabela sozinho:</p>
+<pre>alergias: Mapped[list[Alergia]] = relationship(secondary=usuario_alergia)
+
+usuario.alergias = [ovo, latex]</pre>
+
+<h2>5. Sessão e transações</h2>
+<p>A sessão (<code>Session</code>) é o objeto que conversa com o banco, como o <code>EntityManager</code> do JPA. Ela guarda os objetos novos, alterados e removidos e, no <code>commit()</code>, envia todos os comandos SQL numa única transação. Se algo der errado, nada é gravado.</p>
+<p>No projeto, ao agendar uma vacina de várias doses, todas as agendas são gravadas juntas:</p>
+<pre>db.session.add_all(agendas)
+db.session.commit()</pre>
+<p>Para alterar um registro, basta mudar o objeto e chamar <code>commit()</code>. A sessão percebe a mudança e gera o UPDATE. Exemplo da baixa de uma agenda:</p>
+<pre>agenda.situacao = Situacao.REALIZADO
+agenda.data_situacao = hoje()
+db.session.commit()</pre>
+<p>As principais operações são: <code>add()</code> para incluir, <code>delete()</code> para excluir, <code>get()</code> para buscar pela chave primária, <code>commit()</code> para confirmar e <code>rollback()</code> para desfazer.</p>
+
+<h2>6. Consultas</h2>
+<p>As consultas são montadas com a função <code>select()</code> e métodos como <code>where()</code>, <code>join()</code> e <code>order_by()</code>. O SQLAlchemy transforma isso em SQL. Os valores sempre vão como parâmetros, o que protege contra injeção de SQL. Exemplos do projeto:</p>
+<p>Agendas canceladas (Item 3):</p>
+<pre>select(Agenda).where(Agenda.situacao == Situacao.CANCELADO)</pre>
+<p>Agendas do dia, com as agendadas primeiro, depois as realizadas e por fim as canceladas (Item 4):</p>
+<pre>ordem = case({Situacao.AGENDADO: 1, Situacao.REALIZADO: 2, Situacao.CANCELADO: 3},
+             value=Agenda.situacao)
+select(Agenda).where(Agenda.data == hoje()).order_by(ordem, Agenda.hora)</pre>
+<p>Os relacionamentos são carregados só quando usados ("lazy loading"). Por exemplo, a vacina de uma agenda só é buscada no banco quando o código acessa <code>agenda.vacina</code>.</p>
+
+<h2>7. Criação das tabelas</h2>
+<p>O comando <code>db.create_all()</code> cria no banco as tabelas que ainda não existem, com chaves primárias, chaves estrangeiras, índices e restrições. É parecido com a opção <code>hbm2ddl.auto</code> do Hibernate. Para alterar tabelas que já existem, usa-se a ferramenta Alembic, do mesmo autor.</p>
+
+<h2>8. Comparação com Hibernate/JPA</h2>
+<table>
+  <tr><th>Conceito</th><th>Hibernate/JPA</th><th>SQLAlchemy</th></tr>
+  <tr><td>Entidade</td><td>@Entity</td><td>classe que herda de db.Model</td></tr>
+  <tr><td>Coluna e chave</td><td>@Column, @Id</td><td>mapped_column(), primary_key=True</td></tr>
+  <tr><td>Enum</td><td>@Enumerated</td><td>Enum()</td></tr>
+  <tr><td>Relacionamentos</td><td>@ManyToOne, @OneToMany, @ManyToMany</td><td>relationship()</td></tr>
+  <tr><td>Gerenciador</td><td>EntityManager</td><td>Session</td></tr>
+  <tr><td>Incluir e excluir</td><td>persist(), remove()</td><td>add(), delete()</td></tr>
+  <tr><td>Buscar por id</td><td>find()</td><td>get()</td></tr>
+  <tr><td>Consultas</td><td>JPQL, Criteria</td><td>select()</td></tr>
+</table>
+
+<h2>9. Vantagens e desvantagens</h2>
+<p><b>Vantagens:</b></p>
+<ul>
+  <li>Funciona com vários bancos sem mudar o código.</li>
+  <li>Menos SQL escrito à mão e transações controladas pela sessão.</li>
+  <li>Consultas parecidas com SQL, o que facilita entender o que é executado.</li>
+  <li>Proteção contra injeção de SQL.</li>
+</ul>
+<p><b>Desvantagens:</b></p>
+<ul>
+  <li>Exige estudo para entender bem a sessão e o carregamento dos relacionamentos.</li>
+  <li>O lazy loading pode gerar muitas consultas se não for bem usado.</li>
+  <li>O <code>create_all()</code> não altera tabelas existentes; para isso é preciso usar o Alembic.</li>
+</ul>
+
+<h2>10. Conclusão</h2>
+<p>O SQLAlchemy faz em Python o mesmo papel que o Hibernate faz em Java. No projeto, ele foi usado para mapear as tabelas do banco "vacinacao", representar a situação da agenda como ENUM, gravar as várias doses de um agendamento numa única transação e fazer as consultas das listagens, dos filtros e da agenda do dia, sem escrever SQL manualmente.</p>
+
+<h2>Referências</h2>
+<ul>
+  <li>SQLAlchemy 2.0 Documentation. https://docs.sqlalchemy.org/en/20/</li>
+  <li>Flask-SQLAlchemy Documentation. https://flask-sqlalchemy.readthedocs.io/</li>
+  <li>BAYER, Michael. SQLAlchemy. The Architecture of Open Source Applications, vol. II, 2012. https://aosabook.org/en/v2/sqlalchemy.html</li>
+</ul>
+</body>
+</html>

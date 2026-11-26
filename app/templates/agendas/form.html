@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Novo agendamento{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('agendas.listar') }}"><i class="bi bi-arrow-left"></i> Agendas</a></nav>
+<h1 class="h3 mb-3">Novo agendamento</h1>
+<div class="row g-3">
+  <form class="col-lg-7" method="post">
+    <div class="card">
+      <div class="card-body row g-3">
+        <div class="col-12">
+          <label class="form-label" for="usuario_id">Usuário *</label>
+          <select class="form-select" id="usuario_id" name="usuario_id" required>
+            <option value="">Selecione…</option>
+            {% for u in usuarios %}<option value="{{ u.id }}" {{ 'selected' if dados.usuario_id == u.id }}>{{ u.nome }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="vacina_id">Vacina *</label>
+          <select class="form-select" id="vacina_id" name="vacina_id" required>
+            <option value="">Selecione…</option>
+            {% for v in vacinas %}<option value="{{ v.id }}" {{ 'selected' if dados.vacina_id == v.id }}>{{ v.titulo }} ({{ v.esquema_texto }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="data">Data da 1ª dose *</label>
+          <input class="form-control" type="date" id="data" name="data" value="{{ dados.data }}" required>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="hora">Hora *</label>
+          <input class="form-control" type="time" id="hora" name="hora" value="{{ dados.hora }}" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="observacoes">Observações</label>
+          <textarea class="form-control" id="observacoes" name="observacoes" maxlength="200" rows="2">{{ dados.observacoes }}</textarea>
+        </div>
+        <!-- Item 7: aviso e confirmação de contraindicação -->
+        <div class="col-12 {{ '' if conflitos else 'd-none' }}" id="blocoConflito">
+          <div class="alert alert-warning mb-2"><i class="bi bi-exclamation-triangle-fill"></i>
+            <strong>Contraindicação:</strong> o usuário é alérgico a <span id="textoConflito">{{ conflitos|map(attribute='nome')|join(', ') }}</span>, que contraindica esta vacina.</div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="confirmar_contraindicacao" value="1" id="confirmar">
+            <label class="form-check-label" for="confirmar">Estou ciente da contraindicação e desejo agendar mesmo assim (ex.: com liberação médica)</label>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-white">
+        <button class="btn btn-primary"><i class="bi bi-calendar-check"></i> Agendar</button>
+        <a class="btn btn-link" href="{{ url_for('agendas.listar') }}">Cancelar</a>
+      </div>
+    </div>
+  </form>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">Prévia das doses</div>
+      <div class="card-body" id="previa"><span class="text-body-secondary">Selecione a vacina e a data para ver as agendas que serão criadas.</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Consulta o servidor e mostra as datas de cada dose e se há contraindicação
+  const campos = ["usuario_id", "vacina_id", "data"].map((id) => document.getElementById(id));
+  async function atualizarPrevia() {
+    const [usuario, vacina, data] = campos.map((c) => c.value);
+    const previa = document.getElementById("previa");
+    if (!vacina) { previa.innerHTML = '<span class="text-body-secondary">Selecione a vacina e a data para ver as agendas que serão criadas.</span>'; document.getElementById("blocoConflito").classList.add("d-none"); return; }
+    const resp = await fetch(`{{ url_for('agendas.previa') }}?vacina_id=${vacina}&usuario_id=${usuario}&data=${data}`);
+    const r = await resp.json();
+    const itens = r.datas.map((d, i) => `<li class="list-group-item d-flex justify-content-between"><span>${i + 1}ª dose</span><strong>${d}</strong></li>`).join("");
+    previa.innerHTML = `<p class="small text-body-secondary mb-2">${r.esquema}</p>` +
+      (itens ? `<ul class="list-group">${itens}</ul><p class="small mt-2 mb-0">Serão criadas <strong>${r.datas.length}</strong> agenda(s).</p>` : "Informe a data.");
+    document.getElementById("blocoConflito").classList.toggle("d-none", r.conflitos.length === 0);
+    document.getElementById("textoConflito").textContent = r.conflitos.join(", ");
+  }
+  campos.forEach((c) => c.addEventListener("change", atualizarPrevia));
+  atualizarPrevia();
+</script>
+{% endblock %}

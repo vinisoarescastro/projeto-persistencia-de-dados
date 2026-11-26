@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Item 7: Contraindicação por alergia</title><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<h1>Item 7: Contraindicação por alergia</h1>
+<p class="sub">Sistema de Agendamento de Vacinas, disciplina de Persistência de Dados</p>
+<p class="sub">Aluno: Vinicius Soares Castro (matrícula 202206163)</p>
+
+<h2>1. Descrição da funcionalidade</h2>
+<p>O sistema já guardava as alergias de cada usuário, mas essa informação não era usada no agendamento. Algumas vacinas, porém, não devem ser aplicadas em pessoas com certas alergias. Por exemplo, a vacina da gripe e a da febre amarela são produzidas com ovo, e a de hepatite B é produzida com levedura.</p>
+<p>A nova funcionalidade permite informar, no cadastro de cada vacina, quais alergias a contraindicam. Ao agendar, o sistema compara essas alergias com as do usuário. Se houver alguma em comum, o sistema mostra um aviso e não deixa agendar. O agendamento só é feito se o atendente marcar que está ciente da contraindicação (por exemplo, quando há liberação médica), e essa confirmação fica registrada na agenda.</p>
+
+<h2>2. Motivação</h2>
+<ul>
+  <li>Evitar que uma vacina contraindicada seja agendada por engano.</li>
+  <li>Dar uso prático às alergias que já são cadastradas nos usuários.</li>
+  <li>Registrar quais agendamentos foram feitos mesmo com contraindicação.</li>
+</ul>
+
+<h2>3. Funcionamento</h2>
+<ol>
+  <li>No cadastro de vacina, há uma lista de alergias para marcar as que contraindicam a vacina (nenhuma ou várias).</li>
+  <li>No novo agendamento, ao escolher o usuário e a vacina, a tela mostra um aviso se houver conflito.</li>
+  <li>Se o atendente tentar agendar sem marcar a confirmação, o sistema recusa. Essa verificação é feita no servidor.</li>
+  <li>Com a confirmação marcada, as agendas são criadas e ficam com um ícone de alerta nas listagens.</li>
+  <li>A agenda do dia mostra as alergias de cada usuário ao lado do nome, para conferência na hora da aplicação.</li>
+</ol>
+
+<h2>4. Impacto no banco de dados</h2>
+<table>
+  <tr><th>Mudança</th><th>Descrição</th></tr>
+  <tr><td>Nova tabela vacina_alergia</td><td>Liga vacinas e alergias (relacionamento N:N). Uma vacina pode ter várias alergias contraindicadas, e uma alergia pode contraindicar várias vacinas.</td></tr>
+  <tr><td>Nova coluna agendas.contraindicacao_confirmada</td><td>Campo booleano que indica se o agendamento foi feito com ciência da contraindicação. O valor padrão é falso.</td></tr>
+</table>
+<pre>CREATE TABLE vacina_alergia (
+    vacina_id  INTEGER REFERENCES vacinas (id)  ON DELETE CASCADE,
+    alergia_id INTEGER REFERENCES alergias (id) ON DELETE RESTRICT,
+    PRIMARY KEY (vacina_id, alergia_id)
+);
+
+ALTER TABLE agendas
+    ADD COLUMN contraindicacao_confirmada BOOLEAN NOT NULL DEFAULT FALSE;</pre>
+<p>Ao excluir uma vacina, as contraindicações dela são removidas junto (CASCADE). Uma alergia usada como contraindicação não pode ser excluída (RESTRICT), e o sistema mostra uma mensagem explicando o motivo.</p>
+
+<h2>5. Impacto no código</h2>
+<ul>
+  <li><b>app/models.py:</b> mapeamento da tabela vacina_alergia, relacionamento entre Vacina e Alergia, nova coluna da agenda e a função que encontra as alergias em conflito.</li>
+  <li><b>app/routes/vacinas.py:</b> grava as alergias marcadas no cadastro da vacina.</li>
+  <li><b>app/routes/agendas.py:</b> verifica o conflito antes de agendar e exige a confirmação.</li>
+  <li><b>app/routes/alergias.py:</b> impede excluir alergia usada como contraindicação.</li>
+  <li><b>Telas:</b> lista de alergias no formulário da vacina, aviso e confirmação no agendamento e ícones de alerta nas listagens.</li>
+</ul>
+
+<h2>6. Como testar</h2>
+<ol>
+  <li>Abrir a vacina "Influenza (Gripe)" e ver que a alergia "Ovo" está marcada como contraindicação.</li>
+  <li>Em Novo agendamento, escolher a usuária "Ana Beatriz Souza" (alérgica a ovo) e a vacina "Influenza (Gripe)". O aviso aparece.</li>
+  <li>Clicar em Agendar sem marcar a confirmação: o sistema recusa.</li>
+  <li>Marcar a confirmação e agendar: a agenda é criada com o ícone de alerta.</li>
+</ol>
+</body>
+</html>

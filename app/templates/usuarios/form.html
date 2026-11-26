@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar' if usuario else 'Novo' }} usuário{% endblock %}
+{% block conteudo %}
+<nav class="mb-2"><a href="{{ url_for('usuarios.listar') }}"><i class="bi bi-arrow-left"></i> Usuários</a></nav>
+<h1 class="h3 mb-3">{{ 'Editar usuário' if usuario else 'Novo usuário' }}</h1>
+<form class="card" method="post" style="max-width: 900px">
+  <div class="card-body row g-3">
+    <h2 class="h6 text-body-secondary mb-0">Dados pessoais</h2>
+    <div class="col-md-6">
+      <label class="form-label" for="nome">Nome *</label>
+      <input class="form-control" id="nome" name="nome" value="{{ dados.nome }}" maxlength="60" required autofocus>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="data_nascimento">Data de nascimento *</label>
+      <input class="form-control" type="date" id="data_nascimento" name="data_nascimento" value="{{ dados.data_nascimento }}" max="{{ hoje.isoformat() }}" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label d-block">Sexo *</label>
+      {% for cod, nome in SEXOS.items() %}
+      <div class="form-check form-check-inline mt-1">
+        <input class="form-check-input" type="radio" name="sexo" id="sexo{{ cod }}" value="{{ cod }}" {{ 'checked' if dados.sexo == cod }} required>
+        <label class="form-check-label" for="sexo{{ cod }}">{{ nome }}</label>
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="h6 text-body-secondary mb-0 mt-4">Endereço</h2>
+    <div class="col-md-8">
+      <label class="form-label" for="logradouro">Logradouro</label>
+      <input class="form-control" id="logradouro" name="logradouro" value="{{ dados.logradouro }}" maxlength="60">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="numero">Número</label>
+      <input class="form-control" type="number" min="0" step="1" id="numero" name="numero" value="{{ dados.numero }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="setor">Setor</label>
+      <input class="form-control" id="setor" name="setor" value="{{ dados.setor }}" maxlength="40">
+    </div>
+    <div class="col-md-5">
+      <label class="form-label" for="cidade">Cidade</label>
+      <input class="form-control" id="cidade" name="cidade" value="{{ dados.cidade }}" maxlength="40">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="uf">UF</label>
+      <select class="form-select" id="uf" name="uf">
+        <option value="">—</option>
+        {% for sigla, nome in UFS %}<option value="{{ sigla }}" {{ 'selected' if dados.uf == sigla }}>{{ sigla }} - {{ nome }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <h2 class="h6 text-body-secondary mb-0 mt-4">Alergias <span class="fw-normal">(nenhuma ou várias)</span></h2>
+    <div class="col-12">
+      <input class="form-control form-control-sm mb-2" placeholder="Filtrar alergias…" data-filtrar="#listaAlergias">
+      <div class="border rounded p-2 lista-checks row row-cols-2 row-cols-md-3 mx-0" id="listaAlergias">
+        {% for a in alergias %}
+        <div class="form-check col">
+          <input class="form-check-input" type="checkbox" name="alergias" value="{{ a.id }}" id="a{{ a.id }}" {{ 'checked' if a.id in dados.alergias }}>
+          <label class="form-check-label" for="a{{ a.id }}">{{ a.nome }}</label>
+        </div>
+        {% else %}
+        <span class="text-body-secondary">Nenhuma alergia cadastrada. <a href="{{ url_for('alergias.formulario') }}">Cadastrar</a></span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white">
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+    <a class="btn btn-link" href="{{ url_for('usuarios.detalhe', id_=usuario.id) if usuario else url_for('usuarios.listar') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

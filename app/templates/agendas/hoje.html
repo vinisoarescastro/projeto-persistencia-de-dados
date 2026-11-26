@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, botoes_baixa, modal_baixa %}
+{% block titulo %}Agenda do dia{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-0">Agenda do dia</h1>
+    <span class="text-body-secondary">{{ dia|data_br }}{% if dia == hoje %} (hoje){% endif %} · {{ agendas|length }} agenda(s)</span>
+  </div>
+  <form class="d-flex gap-2" method="get">
+    <a class="btn btn-outline-secondary" href="{{ url_for('agendas.do_dia', data=(dia - um_dia).isoformat()) }}" title="Dia anterior"><i class="bi bi-chevron-left"></i></a>
+    <input class="form-control" type="date" name="data" value="{{ dia.isoformat() }}" onchange="this.form.submit()">
+    <a class="btn btn-outline-secondary" href="{{ url_for('agendas.do_dia', data=(dia + um_dia).isoformat()) }}" title="Próximo dia"><i class="bi bi-chevron-right"></i></a>
+    <a class="btn btn-outline-primary" href="{{ url_for('agendas.do_dia') }}">Hoje</a>
+  </form>
+</div>
+
+<!-- Item 4: agendadas primeiro, depois realizadas e por fim canceladas -->
+{% for s in Situacao %}
+  {% set lista = agendas|selectattr('situacao', 'equalto', s)|list %}
+  <section class="card mb-3 secao-dia">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h2 class="mb-0 text-{{ s.cor }}"><i class="bi bi-{{ s.icone }}"></i> {{ s.rotulo }}s</h2>
+      <span class="badge text-bg-{{ s.cor }}">{{ lista|length }}</span>
+    </div>
+    {% if lista %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr><th style="width: 80px">Hora</th><th>Usuário</th><th>Vacina</th><th>Dose</th><th>Situação</th><th class="text-end">Ações</th></tr></thead>
+        <tbody>
+          {% for a in lista %}
+          <tr class="linha-{{ a.situacao.name }}" data-href="{{ url_for('agendas.detalhe', id_=a.id) }}">
+            <td class="fw-semibold">{{ a.hora|hora }}</td>
+            <td><a href="{{ url_for('usuarios.detalhe', id_=a.usuario.id) }}">{{ a.usuario.nome }}</a>
+              {% for al in a.usuario.alergias %}<span class="badge text-bg-warning ms-1">{{ al.nome }}</span>{% endfor %}</td>
+            <td>{{ a.vacina.titulo }}{% if a.contraindicacao_confirmada %} <i class="bi bi-exclamation-triangle-fill text-warning" title="Agendada ciente de contraindicação"></i>{% endif %}</td>
+            <td class="text-nowrap">{{ a.dose_texto }}</td>
+            <td>{{ badge(a.situacao) }}</td>
+            <td class="text-end text-nowrap">{{ botoes_baixa(a) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body text-body-secondary py-2">Nenhuma agenda {{ s.rotulo|lower }}.</div>
+    {% endif %}
+  </section>
+{% endfor %}
+{{ modal_baixa() }}
+{% endblock %}
